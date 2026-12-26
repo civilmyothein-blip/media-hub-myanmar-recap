@@ -1,0 +1,21 @@
+name: Build Windows app
+on: {workflow_dispatch: {}, push: {branches: [main]}}
+permissions: {contents: write}
+env: {PYTHONUTF8: '1'}
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -r requirements-windows.txt
+      - run: python -m py_compile app.py core.py
+      - run: pyinstaller packaging/app.spec --noconfirm
+      - run: choco install innosetup -y --no-progress
+      - run: '"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" packaging\installer.iss'
+        shell: cmd
+      - uses: actions/upload-artifact@v4
+        with: {name: MediaHubMyanmarRecap-Setup, path: dist-installer/*.exe}
+      - uses: softprops/action-gh-release@v2
+        with: {tag_name: v1.0.0-windows, name: 'Media Hub Myanmar Recap v1.0.0 (Windows)', files: dist-installer/*.exe}
